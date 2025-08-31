@@ -94,7 +94,9 @@ Let's look at the diagram for a better view of what these fourteen bytes mean.
 
 This is a [ProtocolBuffer](https://developers.google.com/protocol-buffers/docs/encoding) message.  ProtocolBuffer is a binary format made by Google and then [opensourced](https://github.com/google/protobuf).  It's a lot like JSON, but designed to be smaller and faster, and readable by many different programming languages so that separate codebases can send messages to each other to get things done.
 
-The first byte, `x0A`, tells us the field and datatype of the data that follows it.  This is actually *two* values smooshed into a single byte, so we have to go through it bit-by-bit.
+A message is composed of multiple fields that each start with a composite identifier including the field and datatype ids. This identifier is encoded as a VarInt, which will be detailed later, but it is important to note that it will take multiple bytes when more than 15 fields are supported in a message. For a BlobHeader, there are only three fields, so the field identifier will only take up one byte. The HeaderBlock message, however, has 34 fields, so fields like writingprogram with an id of 16 will be represented by 0x82 0x01. The reason why will make sense when we go over VarInt, for now it's just important to keep in mind and not assume it will always be one byte.
+
+For BlobHeader, the first byte, `x0A`, tells us the field and datatype of the data that follows it.  This is actually *two* values smooshed into a single byte, so we have to go through it bit-by-bit.
 
 ![GIF from Steven Universe where the humans in the human zoo repeat "the bits" over and over upon meeting Steven because they were given the impression from his father that this is Steven's catchphrase.](./gifs/the_bits.gif)
 
@@ -543,7 +545,7 @@ message DenseNodes {
    optional DenseInfo denseinfo = 5;
    repeated sint64 lat = 8 [packed = true]; // DELTA coded
    repeated sint64 lon = 9 [packed = true]; // DELTA coded
-   repeated int32 keys_vals = 10 [packed = true]; 
+   repeated int32 keys_vals = 10 [packed = true];
 }
 ```
 
@@ -1104,10 +1106,10 @@ We get no output, meaning we've reached the end of our PrimitiveBlock message.
 We still have to check, though, because there *could* be fields for `granularity`, `lat_offset`,  `lon_offset`, and `date_granularity`.
 
 ```
-optional int32 granularity = 17 [default=100]; 
+optional int32 granularity = 17 [default=100];
 optional int64 lat_offset = 19 [default=0];
 optional int64 lon_offset = 20 [default=0];
-optional int32 date_granularity = 18 [default=1000]; 
+optional int32 date_granularity = 18 [default=1000];
 ```
 
 In this case, we use the default values of 100 for granularity and 0 for lat and lon offsets.
